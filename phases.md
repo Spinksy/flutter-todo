@@ -45,3 +45,41 @@
 
   All the state logic (_addTodo, _toggleTodo, _deleteTodo) lives inside _TodoPageState. This widget is now responsible for both how the UI looks and how the data behaves. If you added a second screen that needed access to the same todo list, you'd be stuck. That's what Phase 3
   (Cubit) will solve.
+
+  ## Phase 3 Complete - Cubit
+
+  The app behaves identically to Phase 2, but the architecture is fundamentally different. Here's what changed:
+
+  New file: lib/cubit/todo_cubit.dart
+
+  This is where the _addTodo, _toggleTodo, and _deleteTodo logic moved to. Compare it side-by-side with _TodoPageState from Phase 2:
+  
+  ┌──────────────────────────────────────────┬───────────────────────────────────────┐
+  │         Phase 2 (_TodoPageState)         │          Phase 3 (TodoCubit)          │
+  ├──────────────────────────────────────────┼───────────────────────────────────────┤
+  │ setState(() { _todos.add(...) })         │ emit([...state, newTodo])             │
+  ├──────────────────────────────────────────┼───────────────────────────────────────┤
+  │ setState(() { _todos[i] = ... })         │ emit([for (final todo in state) ...]) │
+  ├──────────────────────────────────────────┼───────────────────────────────────────┤
+  │ setState(() { _todos.removeWhere(...) }) │ emit(state.where(...).toList())       │
+  └──────────────────────────────────────────┴───────────────────────────────────────┘
+  
+  The logic is the same - it just lives in a different place. emit() replaces setState(). Instead of mutating a list in place, we always create a new list (the [...state, newTodo] spread syntax). This is immutable state management.
+
+  Changed file: lib/main.dart
+
+  #### Three important things happened:
+
+  1. TodoPage is back to a StatelessWidget. It no longer owns any mutable state. Compare this to Phase 2 where it was a StatefulWidget with 30+ lines of state logic. Now it's a clean, simple widget.
+  2. BlocProvider wraps TodoPage and creates the TodoCubit. This makes the cubit available to any widget in the subtree. Think of it as "here's where the state lives" in the widget tree.
+  3. BlocBuilder<TodoCubit, List<Todo>> rebuilds its child whenever the cubit emits new state. This replaces the implicit rebuild that setState triggered.
+  4. context.read<TodoCubit>() grabs the cubit to call methods on it. It does not listen for changes - it just gets the reference. This is used for the onSubmit, onToggle, and onDelete callbacks.
+
+  #### What didn't change
+
+  TodoItem, TodoList, and AddTodoField are completely untouched. They don't know or care that state management moved from setState to a Cubit. They still just receive data and fire callbacks. This is good separation of concerns.
+
+  #### The limitation you should feel
+
+  TodoCubit extends Cubit<List<Todo>> - its state type is a raw List<Todo>. What if we needed to show a loading spinner while fetching todos from a server? Or an error message if the fetch fails? We'd have to add boolean flags like isLoading and nullable fields like errorMessage,
+   and check them in the right order. That's fragile and error-prone. Phase 4 solves this with typed states.
