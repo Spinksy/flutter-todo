@@ -53,7 +53,7 @@
   New file: lib/cubit/todo_cubit.dart
 
   This is where the _addTodo, _toggleTodo, and _deleteTodo logic moved to. Compare it side-by-side with _TodoPageState from Phase 2:
-  
+
   ┌──────────────────────────────────────────┬───────────────────────────────────────┐
   │         Phase 2 (_TodoPageState)         │          Phase 3 (TodoCubit)          │
   ├──────────────────────────────────────────┼───────────────────────────────────────┤
@@ -83,3 +83,46 @@
 
   TodoCubit extends Cubit<List<Todo>> - its state type is a raw List<Todo>. What if we needed to show a loading spinner while fetching todos from a server? Or an error message if the fetch fails? We'd have to add boolean flags like isLoading and nullable fields like errorMessage,
    and check them in the right order. That's fragile and error-prone. Phase 4 solves this with typed states.
+
+  ## Phase 4 Complete - Typed States with Sealed Classes
+
+  New file: lib/cubit/todo_state.dart
+
+  This is the centerpiece of Phase 4. Four classes, one sealed keyword:
+
+  sealed class TodoState {}
+  class TodoInitial extends TodoState {}
+  class TodoLoading extends TodoState {}
+  class TodoLoaded extends TodoState { final List<Todo> todos; }
+  class TodoError extends TodoState { final String message; }
+
+  The sealed keyword means no other file can create a subclass of TodoState. The compiler knows the complete, closed set of possibilities. This is what makes the switch expression exhaustive - if you added a fifth state later, every switch in the codebase would become a compile
+  error until you handle it.
+
+  Notice that only TodoLoaded has a todos field. You literally cannot write state.todos when the state is TodoLoading - the type system prevents it. Compare this to Phase 3 where state was always a List<Todo> and there was no way to represent "we're loading" or "something went
+  wrong."
+
+  Changed file: lib/cubit/todo_cubit.dart
+
+  #### Two key differences from Phase 3:
+
+  1. loadTodos() is new and async. It emits TodoLoading, waits 2 seconds (simulating a network request), then emits TodoLoaded with the data. This is where typed states shine - the UI reacts to each state automatically.
+  2. Every mutation method guards with if (currentState is! TodoLoaded) return. You can only add/toggle/delete todos when you actually have todos. In Phase 3 this was implicit (state was always a list). Now it's explicit and type-safe. After the is check, Dart promotes
+  currentState to TodoLoaded, so you can access currentState.todos without a cast.
+
+  Changed file: lib/main.dart
+
+  The BlocBuilder now uses a switch expression with pattern matching:
+
+  return switch (state) {
+    TodoInitial()            => /* "Load Todos" button */,
+    TodoLoading()            => /* CircularProgressIndicator */,
+    TodoLoaded(:final todos) => /* the todo list UI */,
+    TodoError(:final message) => /* error message + retry button */,
+  };
+
+  Each state renders completely different UI. There's no ambiguity - no checking if (isLoading) then if (hasError) then showing the list. The TodoLoaded(:final todos) syntax is Dart 3 destructuring - it pulls the todos field directly into a local variable within the switch arm.
+
+  #### What didn't change
+
+  TodoItem, TodoList, AddTodoField, and Todo model - all untouched. The typed states only affected the cubit layer and the page-level builder. This is the payoff of the separation of concerns we built up across all four phases.
