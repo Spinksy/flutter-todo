@@ -8,7 +8,7 @@
 │                   (StatelessWidget)                           │
 │                                                               │
 │   MaterialApp                                                 │
-│     └── BlocProvider(create: (_) => TodoCubit())             │
+│     └── BlocProvider(create: (_) => TodoCubit())              │
 │           └── TodoPage                                        │
 └───────────────────────────────────────────────────────────────┘
                               │
@@ -18,7 +18,7 @@
                               ▼
 ╔═══════════════════════════════════════════════════════════════╗
 ║                      TodoCubit                                ║
-║                  extends Cubit<TodoState>                      ║
+║                  extends Cubit<TodoState>                     ║
 ║                                                               ║
 ║   State: TodoState (sealed)                                   ║
 ║   Methods: loadTodos(), addTodo(), toggleTodo(), deleteTodo() ║
@@ -29,7 +29,7 @@
        │                                       ▼
 ┌──────┴────────────────────────────────────────────────────────┐
 │                         TodoPage                              │
-│                    (StatelessWidget)                           │
+│                    (StatelessWidget)                          │
 │                                                               │
 │   BlocBuilder<TodoCubit, TodoState>                           │
 │     │                                                         │
@@ -47,8 +47,8 @@
 
 ```
 ┌─────────────┐         ┌──────────────┐         ┌─────────────┐
-│  TodoItem    │         │  TodoList     │         │  TodoPage   │
-│  (widget)    │         │  (widget)     │         │  (widget)   │
+│  TodoItem   │         │  TodoList    │         │  TodoPage   │
+│  (widget)   │         │  (widget)    │         │  (widget)   │
 └──────┬──────┘         └──────┬───────┘         └──────┬──────┘
        │                       │                        │
   1. User taps                 │                        │
